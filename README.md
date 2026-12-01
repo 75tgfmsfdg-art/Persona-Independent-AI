@@ -2,7 +2,7 @@
 
 A local-first assistant starter with a FastAPI service, Ollama-backed local inference, optional cloud providers with per-request/monthly budget controls, explicit proposal and approval flows, a Windows desktop client, a browser UI, and paired mobile clients. The repository contains source and repeatable setup instructions, not credentials, databases, private certificates, device inventories, or downloaded third-party source archives.
 
-## Status
+See [PROJECT-REPOSITORIES.md](PROJECT-REPOSITORIES.md) for the public project index and publication boundaries.`r`n`r`n## Status
 
 A local deployment previously passed a 66-test run and live health/database checks. This repository is a portable source snapshot; those checks are not claims of a fresh run on your machine. Cross-platform hosting uses Python/FastAPI; the desktop shortcut and installer scripts target Windows. The iOS client requires Xcode and a compatible Apple development environment.
 
@@ -70,4 +70,5 @@ No tests were run while preparing this public snapshot. See `TODO.md` for releas
 ## License
 
 MIT; see `LICENSE`. Third-party components retain their own licenses. This repository links to external tools instead of republishing their source trees or binaries.
+
 
