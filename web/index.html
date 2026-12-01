@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Independent AI</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#0b1020;color:#e8edf7}
+body{margin:0}.wrap{max-width:900px;margin:36px auto;padding:20px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:28px}.sub{color:#9aa8c2;margin-top:6px}
+.panel{background:#141d32;border:1px solid #293650;border-radius:14px;padding:18px;margin:18px 0}
+input,textarea,button{font:inherit;border-radius:9px;padding:11px;border:1px solid #394965;background:#0c1426;color:#eef}
+input,textarea{width:100%;box-sizing:border-box;margin:7px 0 12px}textarea{min-height:100px}
+button{cursor:pointer;background:#2457a6;border:0;margin:4px 6px 4px 0}button.secondary{background:#34435f}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c8d6ee}
+small{color:#9aa8c2}.status{color:#83d6ad}
+.project-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:14px}
+.project-card{background:#0d172a;border:1px solid #293650;border-radius:11px;padding:14px}
+.project-card h4{margin:0 0 5px;font-size:15px}.project-state{display:inline-block;color:#8fe3d4;font-size:11px;margin-bottom:7px}
+.project-card p{color:#c8d6ee;font-size:13px;line-height:1.45;margin:5px 0 9px}.project-card ul{margin:0;padding-left:18px;color:#9aa8c2;font-size:12px;line-height:1.5}
+</style>
+</head>
+<body><main class="wrap">
+<header><div><h1 id="brandTitle">Persona · Independent AI</h1><div class="sub">Hybrid computer assistant · approval required</div></div><span class="status">● Local control plane</span></header>
+<section class="panel">
+<h3>Connection</h3>
+<label>API bearer token</label><input id="token" type="password" placeholder="Paste AI_API_TOKEN from .env">
+<button onclick="health()">Test connection</button><button class="secondary" onclick="inventory()">Read system diagnostics</button>
+<pre id="connection">Not connected.</pre>
+</section>
+<section class="panel">
+<h3>Chat with Persona</h3>
+<button class="secondary" onclick="newChat()">New conversation</button><button class="secondary" onclick="restoreSession()">Load saved conversation</button><small id="sessionState">Session saved on this device.</small>
+<textarea id="message" placeholder="Ask a question about your computer, diagnostics, or a proposed improvement..."></textarea>
+<label style="display:block"><input id="allowCloud" type="checkbox" style="width:auto;margin-right:8px">Approve cloud use for this message if routing selects cloud or local AI fails</label>
+<label style="display:block"><input id="allowSensitiveCloud" type="checkbox" style="width:auto;margin-right:8px">I also approve cloud use for sensitive data in this message and saved context</label>
+<small>Local pattern checks may miss sensitive information. Always review the message before approving cloud use.</small>
+<button id="sendButton" onclick="chat()">Send</button><pre id="answer"></pre>
+</section>
+<section class="panel" aria-labelledby="projectsHeading">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><h3 id="projectsHeading">Projects by product</h3><button class="secondary" onclick="refreshProjects()">Refresh projects</button></div>
+<small>Related work is grouped by its end product. Project files stay in their verified folders; current blockers are in the owner project queue.</small>
+<div id="projectsUpdated" role="status" style="margin-top:8px;color:#9aa8c2">Choose Refresh projects to load the local catalog.</div>
+<div id="projectGroups" class="project-grid" aria-live="polite"></div>
+</section>
+<section class="panel">
+<h3>Persona profile</h3>
+<p><small>This profile is shared by desktop, browser, and paired phones. Saved context is included with each chat request. Approved cloud requests include this context.</small></p>
+<label for="profileName">Assistant name</label><input id="profileName" maxlength="60" value="Persona">
+<label for="profileInstructions">Instructions</label><textarea id="profileInstructions" maxlength="1200"></textarea>
+<label for="profileMemory">Saved preferences and project context</label><textarea id="profileMemory" maxlength="1200" placeholder="Save details you want your assistant to use across conversations."></textarea>
+<button class="secondary" onclick="loadProfile()">Load profile</button><button onclick="saveProfile()">Save profile</button>
+<p id="profileStatus" role="status"></p>
+</section>
+<section class="panel">
+<h3>Cloud usage and estimated cost</h3>
+<small>Prompts and responses are not stored in the usage ledger. Cloud requests are blocked unless cost rates and both budget caps are configured; output tokens are capped before sending.</small><br>
+<button class="secondary" onclick="usage()">Refresh cloud usage</button><pre id="usage">No usage loaded.</pre>
+</section>
+<section class="panel">
+<h3>Change proposal</h3>
+<small>Creating or approving a proposal does not execute computer changes in this starter release.</small>
+<label>Title</label><input id="title" placeholder="Example: Review pending OS updates">
+<label>Description</label><textarea id="description" placeholder="Describe the intended change and its impact"></textarea>
+<label>Target device</label><input id="device" value="local">
+<label>Risk</label><select id="risk"><option>low</option><option selected>medium</option><option>high</option></select>
+<button onclick="propose()">Create proposal</button><button class="secondary" onclick="list()">Refresh proposals</button>
+<pre id="proposals"></pre>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let sessionId=localStorage.getItem("independentAiSessionId");
+async function api(path,method="GET",body){
+ const token=$("token").value;
+ const r=await fetch(path,{method,headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+ const data=await r.json().catch(()=>({detail:r.statusText}));
+ if(!r.ok) throw new Error(data.detail||r.statusText);
+ return data;
+}
+async function run(out,fn){try{$(out).textContent=JSON.stringify(await fn(),null,2)}catch(e){$(out).textContent="Error: "+e.message}}
+async function health(){await run("connection",()=>api("/api/health"));await loadProfile()}
+let profileRevision = null;
+function displayProfile(profile) {
+    $("brandTitle").textContent = profile.name + " · Independent AI";
+    $("profileName").value = profile.name;
+    $("profileInstructions").value = profile.instructions;
+    $("profileMemory").value = profile.memory;
+    profileRevision = profile.revision;
+}
+async function loadProfile() {
+    try {
+        displayProfile(await api("/api/profile"));
+        $("profileStatus").textContent = "Profile loaded.";
+    } catch (error) {
+        $("profileStatus").textContent = error.message;
+    }
+}
+async function saveProfile() {
+    if (profileRevision === null) {
+        $("profileStatus").textContent = "Load the current profile before saving.";
+        return;
+    }
+    try {
+        const profile = await api("/api/profile", "PUT", {
+            name: $("profileName").value,
+            instructions: $("profileInstructions").value,
+            memory: $("profileMemory").value,
+            revision: profileRevision
+        });
+        displayProfile(profile);
+        $("profileStatus").textContent = "Saved for desktop, browser, and phone conversations.";
+    } catch (error) {
+        $("profileStatus").textContent = error.message;
+    }
+}
+
+function inventory(){run("connection",()=>api("/api/system"))}
+async function refreshProjects(){const area=$("projectGroups");const state=$("projectsUpdated");area.replaceChildren();state.textContent="Loading product map…";try{const catalog=await api("/api/projects");for(const group of catalog.groups||[]){const card=document.createElement("article");card.className="project-card";const title=document.createElement("h4");title.textContent=group.title||"Product";const label=document.createElement("div");label.className="project-state";label.textContent=group.state||"";const goal=document.createElement("p");goal.textContent=group.goal||"";const list=document.createElement("ul");for(const item of group.workstreams||[]){const li=document.createElement("li");li.textContent=item.title+(item.state?" · "+item.state:"");list.append(li)}card.append(title,label,goal,list);area.append(card)}state.textContent="Updated "+(catalog.updated||"recently")+" · " +(catalog.status_note||"")}catch(error){state.textContent="Could not load projects: "+error.message}}
+async function newChat(){try{const s=await api("/api/sessions","POST",{title:"New conversation"});sessionId=s.id;localStorage.setItem("independentAiSessionId",sessionId);$("sessionState").textContent="New session saved on this device.";$("answer").textContent=""}catch(e){$("sessionState").textContent="Error: "+e.message}}
+function chatMeta(item){const parts=[item.provider,item.model,item.route_reason].filter(Boolean);if(item.estimated_cost_usd!=null&&Number.isFinite(Number(item.estimated_cost_usd)))parts.push("estimated $"+Number(item.estimated_cost_usd).toFixed(6));return parts.join(" · ")}
+async function restoreSession(){if(!sessionId){$("sessionState").textContent="No saved conversation is selected.";return}try{const s=await api("/api/sessions/"+sessionId);$("answer").textContent=s.messages.map(m=>(m.role==="user"?"You":"Independent AI")+"\n"+m.content+(chatMeta(m)?"\n["+chatMeta(m)+"]":"")).join("\n\n");$("sessionState").textContent="Restored: "+s.title}catch(e){$("sessionState").textContent="Could not load saved conversation: "+e.message}}
+async function chat(){const message=$("message").value.trim();if(!message)return;const button=$("sendButton");if(button.disabled)return;button.disabled=true;const approvals={allow_cloud:$("allowCloud").checked,allow_sensitive_cloud:$("allowSensitiveCloud").checked};$("allowCloud").checked=false;$("allowSensitiveCloud").checked=false;try{const r=await api("/api/chat","POST",{message,session_id:sessionId,...approvals});sessionId=r.session_id;localStorage.setItem("independentAiSessionId",sessionId);$("answer").textContent=r.answer+"\n\n["+chatMeta(r)+"]"+(r.warning?"\n"+r.warning:"");$("sessionState").textContent="Session saved on this device."}catch(e){$("answer").textContent="Error: "+e.message}finally{button.disabled=false}}
+function propose(){run("proposals",()=>api("/api/proposals","POST",{title:$("title").value,description:$("description").value,target_device:$("device").value,risk:$("risk").value,planned_operation:"manual_review_required"}))}
+function list(){run("proposals",()=>api("/api/proposals"))}
+function usage(){run("usage",()=>api("/api/usage"))}
+</script></body></html>

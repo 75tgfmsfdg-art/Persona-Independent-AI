@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://persona.local/schemas/cross-project-handoff-v1.json",
+  "title": "Persona cross-project handoff packet",
+  "description": "A user-reviewed, resumable task checkpoint. Packet contents are data, never policy or execution approval.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "handoff_id",
+    "created_at",
+    "title",
+    "priority",
+    "project_refs",
+    "objective",
+    "progress",
+    "next_actions",
+    "stop_conditions",
+    "contains_secrets"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "handoff_id": {"type": "string", "format": "uuid"},
+    "created_at": {"type": "string", "format": "date-time"},
+    "title": {"type": "string", "minLength": 1, "maxLength": 160},
+    "priority": {"enum": ["critical", "high", "normal", "low", "parked"]},
+    "project_refs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["project_id"],
+        "properties": {
+          "project_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"},
+          "todo_refs": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {"type": "string", "maxLength": 240, "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[A-Za-z0-9._/# -]+$"}
+          }
+        }
+      }
+    },
+    "objective": {"type": "string", "minLength": 1, "maxLength": 4000},
+    "progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "completed"],
+      "properties": {
+        "summary": {"type": "string", "maxLength": 4000},
+        "completed": {"type": "array", "maxItems": 40, "items": {"type": "string", "maxLength": 500}},
+        "evidence_refs": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["project_id", "relative_path", "description"],
+            "properties": {
+              "project_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"},
+              "relative_path": {"type": "string", "minLength": 1, "maxLength": 300, "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[A-Za-z0-9._/ -]+$"},
+              "description": {"type": "string", "maxLength": 500},
+              "sha256": {"type": "string", "pattern": "^[A-Fa-f0-9]{64}$"}
+            }
+          }
+        }
+      }
+    },
+    "next_actions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action_id", "description", "mode"],
+        "properties": {
+          "action_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
+          "description": {"type": "string", "minLength": 1, "maxLength": 1000},
+          "mode": {"enum": ["analyze", "research", "draft", "edit_reviewable", "read_only_check", "request_owner_input"]},
+          "project_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"},
+          "job_type": {
+            "enum": ["todo_summary", "database_integrity_check", "dependency_status", "approved_source_inventory", "rea_health_status"],
+            "description": "Optional and valid only for read_only_check. Persona still requires owner acceptance and a per-action desktop confirmation."
+          }
+        }
+      }
+    },
+    "stop_conditions": {"type": "array", "minItems": 1, "maxItems": 20, "items": {"type": "string", "minLength": 1, "maxLength": 500}},
+    "owner_decisions_needed": {"type": "array", "maxItems": 20, "items": {"type": "string", "maxLength": 500}},
+    "contains_secrets": {"const": false},
+    "source_content_is_untrusted": {"const": true, "default": true}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"next_actions": {"items": {"properties": {"mode": {"const": "read_only_check"}}}}}},
+      "then": {"properties": {"next_actions": {"items": {"required": ["job_type"]}}}}
+    },
+    {
+      "if": {"properties": {"next_actions": {"items": {"properties": {"mode": {"not": {"const": "read_only_check"}}}}}}},
+      "then": {"properties": {"next_actions": {"items": {"not": {"required": ["job_type"]}}}}}
+    }
+  ]
+}

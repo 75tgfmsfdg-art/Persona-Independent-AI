@@ -1,0 +1,73 @@
+# Persona / Independent AI
+
+A local-first assistant starter with a FastAPI service, Ollama-backed local inference, optional cloud providers with per-request/monthly budget controls, explicit proposal and approval flows, a Windows desktop client, a browser UI, and paired mobile clients. The repository contains source and repeatable setup instructions, not credentials, databases, private certificates, device inventories, or downloaded third-party source archives.
+
+## Status
+
+A local deployment previously passed a 66-test run and live health/database checks. This repository is a portable source snapshot; those checks are not claims of a fresh run on your machine. Cross-platform hosting uses Python/FastAPI; the desktop shortcut and installer scripts target Windows. The iOS client requires Xcode and a compatible Apple development environment.
+
+## Requirements
+
+- Python 3.11 or newer recommended (use a version supported by the pinned project dependencies).
+- Optional local inference: Ollama installed separately, with a model suitable for your hardware.
+- Optional cloud inference: an API account and key you create yourself; the key remains in your local `.env`.
+- Windows for the bundled desktop shortcut; Linux/macOS can run the API and browser interface with Python.
+- iOS app source is optional and built separately in Xcode.
+
+## Quick start — Windows PowerShell
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+# Edit .env locally; use a newly generated random AI_API_TOKEN.
+.\.venv\Scripts\python.exe run_server.py
+```
+
+In another PowerShell window, start the desktop client with:
+
+```powershell
+.\.venv\Scripts\python.exe desktop_gui.py
+```
+
+## Quick start — Linux/macOS
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+cp .env.example .env
+# Edit .env locally; never commit it.
+python run_server.py
+```
+
+Open the local browser UI at `http://127.0.0.1:8000/`. Keep the bind address on localhost unless you have reviewed the HTTPS, firewall, authentication, pairing, and network-access configuration. For remote phones, use a private network overlay and HTTPS; do not expose the development server directly to the public internet.
+
+## Local model
+
+Install Ollama using its official instructions for your operating system, download a model that fits your RAM/VRAM, then set `LOCAL_MODEL` and `OLLAMA_BASE_URL` in `.env`. Model downloads and cloud API calls are separate user-controlled setup steps.
+
+## Cloud provider and budget
+
+Set `CLOUD_BASE_URL`, `CLOUD_MODEL`, and `CLOUD_API_KEY` locally. Recheck current token prices and provider terms before setting cost-per-million values. The sample limits are defaults only; verify the active settings in the UI before sending paid requests. Never paste API keys into issues, source files, screenshots, or chat.
+
+## Security and device pairing
+
+Read `docs/SECURITY.md`, `docs/ADMIN_CAPABILITY_MODEL.md`, and `docs/MOBILE_AUTH_REQUIREMENTS.md` before enabling remote access or device agents. Review each proposal before applying it. Router audit support is opt-in and must remain disabled until you install a dedicated restricted key and verify the pinned host key. Keep private keys local and outside this repository.
+
+## Tests
+
+The source includes pytest tests. To run them in your own checkout:
+
+```sh
+python -m pytest
+```
+
+No tests were run while preparing this public snapshot. See `TODO.md` for release setup and platform validation items.
+
+## License
+
+MIT; see `LICENSE`. Third-party components retain their own licenses. This repository links to external tools instead of republishing their source trees or binaries.
+
