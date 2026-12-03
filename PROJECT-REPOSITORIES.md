@@ -2,6 +2,8 @@
 
 This index links curated public guides and source repositories for the project portfolio. It is a map, not a copy of the private project evidence. Device reports, personal chat logs, credentials, keys, local network identifiers, firmware/ROM images, and large third-party source archives stay outside the public repositories.
 
+Routine publication and improvement follow [the shared project publishing policy](docs/PROJECT-PUBLISHING-POLICY.md).
+
 | Project | Public repository | State | Scope |
 |---|---|---|---|
 | Persona / Independent AI | https://github.com/75tgfmsfdg-art/Persona-Independent-AI | Source published | Local-first assistant source, setup, and security notes. |
