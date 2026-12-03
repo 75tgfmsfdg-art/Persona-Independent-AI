@@ -73,4 +73,6 @@ No tests were run while preparing this public snapshot. See `TODO.md` for releas
 
 MIT; see `LICENSE`. Third-party components retain their own licenses. This repository links to external tools instead of republishing their source trees or binaries.
 
+## Project updates
 
+Routine verified updates follow the [shared project publishing and improvement policy](https://github.com/75tgfmsfdg-art/Persona-Independent-AI/blob/main/docs/PROJECT-PUBLISHING-POLICY.md).
