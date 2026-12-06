@@ -19,6 +19,7 @@ The included 66-test suite passed on Windows with Python 3.15.2 during the 2026-
 ## Current refresh
 
 - Google ADK is pinned to 2.16.0 and cryptography is constrained to the supported 51.x line.
+- Ollama 0.40.21 was confirmed as the latest stable release on 2026-12-06; the local API and model inventory responded. The newer 0.40.22-rc0 is a prerelease.
 - The REA bridge resolves executables from the active WSL user's home directory instead of a machine-specific Linux account.
 - Router access stays disabled until an owner supplies a private IPv4 address; the desktop audit summary uses generic client labels and does not expose local address fragments.
 - The desktop app selects a workflow from the current request while keeping its existing approval gates for device changes.
