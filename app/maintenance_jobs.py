@@ -441,8 +441,8 @@ async def _rea_mcp_initialize() -> dict[str, Any]:
         command=str(wsl),
         args=[
             "-d", "Debian", "--exec",
-            os.getenv("PERSONA_REA_WSL_NODE", "/usr/bin/node"),
-            os.getenv("PERSONA_REA_WSL_EXECUTABLE", "/usr/local/bin/rea"), "mcp",
+            "bash", "-lc",
+            'exec "$HOME/.local/bin/node" "$HOME/.local/bin/rea" mcp',
         ],
     )
     async with stdio_client(server) as (read_stream, write_stream):
@@ -496,5 +496,3 @@ def run_allowed_read_only_job(job_type: str) -> dict[str, Any]:
     if job_type == REA_HEALTH_STATUS_JOB:
         return check_rea_health_status()
     raise ValueError("The requested local maintenance task is not allowlisted.")
-
-

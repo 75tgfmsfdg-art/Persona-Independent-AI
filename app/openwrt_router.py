@@ -33,7 +33,9 @@ def _not_ready(state: str, message: str) -> dict[str, Any]:
 def _configuration() -> dict[str, Any] | dict[str, str]:
     if os.getenv("OPENWRT_SSH_ENABLED", "false").strip().lower() not in {"1", "true", "yes"}:
         return {"state": "not_configured", "message": "Router access is disabled until the owner installs the restricted SSH key."}
-    host = os.getenv("OPENWRT_SSH_HOST", "192.168.1.1").strip()
+    host = os.getenv("OPENWRT_SSH_HOST", "").strip()
+    if not host:
+        return {"state": "not_configured", "message": "Set OPENWRT_SSH_HOST to the router's private IPv4 address to enable the read-only audit."}
     try:
         address = ipaddress.ip_address(host)
     except ValueError:

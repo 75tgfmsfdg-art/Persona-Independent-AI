@@ -236,9 +236,9 @@ class IndependentAIDesktop:
         self.projects_button = ttk.Button(sidebar_tools, text="Projects", style="Small.TButton",
                                           command=self.manage_projects)
         self.projects_button.grid(row=5, column=0, sticky="ew", padx=2, pady=2)
-        self.host_status_button = ttk.Button(sidebar_tools, text="System check", style="Small.TButton",
-                                                  command=self.check_host_status)
-        self.host_status_button.grid(row=5, column=1, sticky="ew", padx=2, pady=2)
+        self.system_status_button = ttk.Button(sidebar_tools, text="System check", style="Small.TButton",
+                                                  command=self.check_system_status)
+        self.system_status_button.grid(row=5, column=1, sticky="ew", padx=2, pady=2)
         self.redmi_audit_button = ttk.Button(sidebar_tools, text="Redmi read-only audit", style="Small.TButton",
                                              command=self.start_redmi_audit)
         self.redmi_audit_button.grid(row=6, column=0, columnspan=2, sticky="ew", padx=2, pady=2)
@@ -1118,7 +1118,7 @@ class IndependentAIDesktop:
     def start_router_audit(self) -> None:
         approved = messagebox.askyesno(
             "Run R6080 read-only audit",
-            "Persona will connect to the OpenWrt router using its dedicated SSH identity and run a fixed, read-only audit of the router model and firmware, overlay space, routes, WireGuard status, the two Fire TV routing exceptions, and available package updates.\n\n"
+            "Persona will connect to the configured OpenWrt router using its dedicated SSH identity and run a fixed, read-only audit of its model and firmware, storage, routes, VPN status, configured client routing policies, and available package updates.\n\n"
             "The key cannot open a shell or forward connections. This audit will not edit settings, install packages, or apply firmware. Continue?",
             parent=self.window,
         )
@@ -1169,8 +1169,8 @@ class IndependentAIDesktop:
             "system_board": "Router and firmware",
             "overlay": "Router storage",
             "ip_rules": "Routing rules",
-            "firestick_248": "Fire TV client A",
-            "lr_left_217": "Fire TV client B",
+            "firestick_248": "Client A routing",
+            "lr_left_217": "Client B routing",
             "wireguard_status": "WireGuard status",
             "package_upgrades": "Available package updates",
         }
@@ -1251,10 +1251,10 @@ class IndependentAIDesktop:
                 parent=self.window,
             )
 
-    def check_host_status(self) -> None:
+    def check_system_status(self) -> None:
         """Run the existing owner-only, read-only system inventory on demand."""
-        self.host_status_button.configure(state="disabled")
-        self.status.set("Checking host…")
+        self.system_status_button.configure(state="disabled")
+        self.status.set("Checking local system…")
 
         def run() -> None:
             try:
@@ -1271,11 +1271,11 @@ class IndependentAIDesktop:
                     "Ollama: " + ("ready" if ollama.get("reachable") and ollama.get("model_installed")
                                   else "check needed")
                 )
-                self._ui(messagebox.showinfo, "Host system check", "\n".join(summary), parent=self.window)
+                self._ui(messagebox.showinfo, "Local system check", "\n".join(summary), parent=self.window)
             except Exception as exc:
-                self._ui(messagebox.showerror, "Host system check", self._error_text(exc), parent=self.window)
+                self._ui(messagebox.showerror, "Local system check", self._error_text(exc), parent=self.window)
             finally:
-                self._ui(self.host_status_button.configure, state="normal")
+                self._ui(self.system_status_button.configure, state="normal")
                 self._ui(self.status.set, "Connected to the local service." if self.service_ready
                          else "The local service is unavailable.")
 
@@ -2139,4 +2139,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

@@ -6,7 +6,7 @@ See [PROJECT-REPOSITORIES.md](PROJECT-REPOSITORIES.md) for the public project in
 
 ## Status
 
-A local deployment previously passed a 66-test run and live health/database checks. This repository is a portable source snapshot; those checks are not claims of a fresh run on your machine. Cross-platform hosting uses Python/FastAPI; the desktop shortcut and installer scripts target Windows. The iOS client requires Xcode and a compatible Apple development environment.
+The included 66-test suite passed on Windows with Python 3.15.2 during the 2026-12-06 refresh. This repository is a portable source snapshot; local runtime checks are not claims about another machine. Cross-platform hosting uses Python/FastAPI; the desktop shortcut and installer scripts target Windows. The iOS client requires Xcode and a compatible Apple development environment.
 
 ## Requirements
 
@@ -15,6 +15,21 @@ A local deployment previously passed a 66-test run and live health/database chec
 - Optional cloud inference: an API account and key you create yourself; the key remains in your local `.env`.
 - Windows for the bundled desktop shortcut; Linux/macOS can run the API and browser interface with Python.
 - iOS app source is optional and built separately in Xcode.
+
+## Current refresh
+
+- Google ADK is pinned to 2.16.0 and cryptography is constrained to the supported 51.x line.
+- The REA bridge resolves executables from the active WSL user's home directory instead of a machine-specific Linux account.
+- Router access stays disabled until an owner supplies a private IPv4 address; the desktop audit summary uses generic client labels and does not expose local address fragments.
+- The desktop app selects a workflow from the current request while keeping its existing approval gates for device changes.
+
+To run the offline test suite in PowerShell, use a temporary test-only token (never a real API key):
+
+```powershell
+$env:AI_API_TOKEN = 'test-only-not-a-secret'
+.\.venv\Scripts\python.exe -m unittest discover -s tests -q
+Remove-Item Env:\AI_API_TOKEN
+```
 
 ## Quick start — Windows PowerShell
 

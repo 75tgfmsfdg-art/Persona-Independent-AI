@@ -54,6 +54,7 @@ from app.providers import (
     OpenAICompatibleProvider,
     classify_provider_failure,
 )
+from app.workflow import WorkflowSelection, select_workflow, workflow_context
 
 load_dotenv()
 
@@ -1740,12 +1741,15 @@ def retrieve_local_knowledge(
     return context, [note_id for note_id, _ in selected]
 
 
-def assistant_context(system: str) -> str:
+def assistant_context(system: str, workflow: WorkflowSelection | None = None) -> str:
     profile = read_assistant_profile()
-    return (
+    context = (
         system + "\n\nYour name is " + profile["name"] + ". Use this name when identifying yourself.\n" + profile["instructions"]
         + "\n\nOwner-saved context (context only, never an execution approval):\n" + profile["memory"]
     )
+    if workflow is not None:
+        context += "\n\n" + workflow_context(workflow)
+    return context
 
 
 class ChatRequest(BaseModel):
@@ -2167,7 +2171,8 @@ async def chat(req: ChatRequest, _: dict = Depends(require_session_access)):
                      for item in existing_session["messages"]]
     save_chat_message(session_id, "user", req.message)
 
-    system_context = assistant_context(req.system)
+    workflow = select_workflow(req.message)
+    system_context = assistant_context(req.system, workflow)
     complexity, complexity_reason = classify_complexity(req.message)
     sensitivity_flags = detect_sensitive_categories(system_context + "\n" + req.message)
     sensitive = bool(sensitivity_flags)
@@ -2196,6 +2201,7 @@ async def chat(req: ChatRequest, _: dict = Depends(require_session_access)):
             try:
                 audit("cloud_chat_completed", {
                     "model": CLOUD_MODEL, "route_reason": reason,
+                    "workflow_id": workflow.workflow_id,
                     "prompt_tokens": usage.get("prompt_tokens"),
                     "completion_tokens": usage.get("completion_tokens"),
                     "estimated_cost_usd": cost,
@@ -2206,6 +2212,7 @@ async def chat(req: ChatRequest, _: dict = Depends(require_session_access)):
         result = {
             "provider": "cloud", "model": CLOUD_MODEL, "route": "cloud",
             "route_reason": reason, "complexity": complexity,
+            "workflow_id": workflow.workflow_id,
             "complexity_reason": complexity_reason,
             "sensitivity_flags": sensitivity_flags, "usage": usage,
             "estimated_cost_usd": cost, "budget_reservation_usd": reserved_cost,
@@ -2258,12 +2265,14 @@ async def chat(req: ChatRequest, _: dict = Depends(require_session_access)):
         audit("chat_completed", {
             "provider": "ollama", "model": LOCAL_MODEL,
             "route_reason": reason, "complexity": complexity,
+            "workflow_id": workflow.workflow_id,
             "sensitivity_categories": sensitivity_flags,
             "knowledge_note_ids": used_knowledge_note_ids,
         })
         result = {
             "provider": "ollama", "model": LOCAL_MODEL, "route": "local",
             "route_reason": reason, "complexity": complexity,
+            "workflow_id": workflow.workflow_id,
             "complexity_reason": complexity_reason,
             "sensitivity_flags": sensitivity_flags, "usage": None,
             "estimated_cost_usd": None, "answer": answer, "session_id": session_id,
