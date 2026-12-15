@@ -116,7 +116,10 @@ class CrossProjectHandoffTests(unittest.TestCase):
 
     def test_owner_acceptance_and_separate_action_run_gate_fixed_job(self):
         packet = self.packet()
-        imported = self.client.post("/api/handoffs/import", headers={**self.owner, "Content-Type": "application/json"}, content=json.dumps(packet)).json()
+        import_response = self.client.post("/api/handoffs/import", headers={**self.owner, "Content-Type": "application/json"}, content=json.dumps(packet))
+        self.assertEqual(import_response.status_code, 200, import_response.text)
+        imported = import_response.json()
+        self.assertIn("handoff_id", imported, import_response.text)
         handoff_id = imported["handoff_id"]
         action_url = f"/api/handoffs/{handoff_id}/actions/check-todo/run"
         self.assertEqual(self.client.post(action_url, headers=self.owner, json={}).status_code, 409)
