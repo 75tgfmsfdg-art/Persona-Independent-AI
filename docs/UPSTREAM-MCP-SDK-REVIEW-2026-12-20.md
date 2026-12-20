@@ -5,11 +5,11 @@
 - Upstream release: [modelcontextprotocol/python-sdk v2.4.0](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.4.0), published 2026-12-18 and presented by GitHub as a stable release.
 - The repository currently pins `mcp==2.3.0`.
 - The reviewed Persona use in `app/redmi_mcp.py` is a fixed, in-process MCP server with two owner-approved read-only tools. The model does not choose or invoke these device tools directly.
-- A focused Python 3.15.2 in-process client/server smoke call with MCP 2.4.0 passed. This confirms that the small API path used here still responds in this check.
+- A focused Python 3.15.2 in-process client/server smoke call with MCP 2.4.0 passed using a synthetic return value in place of the real device audit. This confirms basic SDK client/server dispatch only, not the host-tool checks or any phone interaction.
 
 ## Qualification status
 
-MCP 2.4.0 is **not adopted** in the public dependency pin. The full Windows suite was run against a clean checkout with an isolated MCP 2.4.0 package overlay. It ended with 59 passed, 7 failed, 1 error, and 4 subtests passed in 119.75 seconds. The failures were in profile/session/diagnostics tests returning 503 or 401, and the error was a missing `ip_address` pytest fixture in `tests/test_phone_pairing_url.py`. The available run does not establish that these are MCP regressions or that they are unrelated to MCP. The suite must be diagnosed and made green before changing the supported pin.
+MCP 2.4.0 is **not adopted** in the public dependency pin. The full Windows suite was run against a clean checkout with an isolated MCP 2.4.0 package overlay. For that candidate run, the local copy of `requirements.txt` and the dependency-status test fixture were temporarily changed to expect 2.4.0. The committed repository files were not changed. The run ended with 59 passed, 7 failed, 1 error, and 4 subtests passed in 119.75 seconds. The failures were in profile/session/diagnostics tests returning 503 or 401, and the error was a missing `ip_address` pytest fixture in `tests/test_phone_pairing_url.py`. The available run does not establish that these are MCP regressions or that they are unrelated to MCP. The suite must be diagnosed and made green before changing the supported pin.
 
 The local source workspace contains unrelated pre-existing changes and was not used as a publication source. No production Persona package was changed or restarted.
 
