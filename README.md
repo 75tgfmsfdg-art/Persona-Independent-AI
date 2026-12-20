@@ -6,7 +6,7 @@ See [PROJECT-REPOSITORIES.md](PROJECT-REPOSITORIES.md) for the public project in
 
 ## Status
 
-The included 66-test suite passed on Windows with Python 3.15.2 during the 2026-12-06 refresh. This repository is a portable source snapshot; local runtime checks are not claims about another machine. Cross-platform hosting uses Python/FastAPI; the desktop shortcut and installer scripts target Windows. The iOS client requires Xcode and a compatible Apple development environment.
+On 2026-12-20, MCP Python SDK 2.4.0 was reviewed against the existing fixed, in-process read-only Redmi MCP tools. A focused client/server smoke check passed, but the full Windows test suite did not pass (59 passed, 7 failed, 1 error, and 4 subtests passed). The dependency pin remains at MCP 2.3.0 until the failures are diagnosed and the full suite is green. Details are recorded in [the SDK update review](docs/UPSTREAM-MCP-SDK-REVIEW-2026-12-20.md). This review did not change or restart a live Persona environment. This repository is a portable source snapshot; local runtime checks are not claims about another machine. Cross-platform hosting uses Python/FastAPI; the desktop shortcut and installer scripts target Windows. The iOS client requires Xcode and a compatible Apple development environment.
 
 ## Requirements
 
@@ -19,7 +19,7 @@ The included 66-test suite passed on Windows with Python 3.15.2 during the 2026-
 ## Current refresh
 
 - Google ADK is pinned to 2.16.0 and cryptography is constrained to the supported 51.x line.
-- Ollama 0.40.21 was confirmed as the latest stable release on 2026-12-06; the local API and model inventory responded. The newer 0.40.22-rc0 is a prerelease.
+- The official Ollama release page marks 0.40.25 as Latest, released on 2026-12-19. This is a source-status note only and does not assert the local installation was updated.
 - The REA bridge resolves executables from the active WSL user's home directory instead of a machine-specific Linux account.
 - Router access stays disabled until an owner supplies a private IPv4 address; the desktop audit summary uses generic client labels and does not expose local address fragments.
 - The desktop app selects a workflow from the current request while keeping its existing approval gates for device changes.
@@ -83,7 +83,7 @@ The source includes pytest tests. To run them in your own checkout:
 python -m pytest
 ```
 
-No tests were run while preparing this public snapshot. See `TODO.md` for release setup and platform validation items.
+The Windows test run on 2026-12-20 is recorded in the MCP SDK update review. It produced 59 passed, 7 failed, 1 error, and 4 subtests passed, so the full suite is currently not green in that environment. Diagnose the recorded failure set before treating the SDK upgrade as qualified. Linux/macOS and clean-install platform validation remain open in `TODO.md`.
 
 ## License
 
