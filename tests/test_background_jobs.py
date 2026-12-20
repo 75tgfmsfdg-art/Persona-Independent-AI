@@ -168,7 +168,7 @@ class ReadOnlyMaintenanceJobTests(unittest.TestCase):
 
     def test_dependency_status_is_read_only_and_uses_only_project_requirements(self):
         requirements = self.root / "requirements.txt"
-        requirements.write_text("fastapi>=0\nmcp==2.3.0\n", encoding="utf-8")
+        requirements.write_text("fastapi>=0\nmcp==2.4.0\n", encoding="utf-8")
         completed = subprocess.CompletedProcess(
             args=["python", "-m", "pip", "check"], returncode=0,
             stdout="No broken requirements found.\n", stderr="",
