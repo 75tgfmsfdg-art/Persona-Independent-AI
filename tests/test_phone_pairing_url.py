@@ -12,7 +12,7 @@ from cryptography.x509.oid import NameOID
 import desktop_gui
 
 
-def test_certificate(ip_address: str) -> bytes:
+def make_test_certificate(ip_address: str) -> bytes:
     now = datetime.now(timezone.utc)
     key = Ed25519PrivateKey.generate()
     subject = issuer = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Independent AI test")])
