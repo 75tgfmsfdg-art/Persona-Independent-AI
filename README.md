@@ -6,7 +6,7 @@ See [PROJECT-REPOSITORIES.md](PROJECT-REPOSITORIES.md) for the public project in
 
 ## Status
 
-On 2026-12-20, MCP Python SDK 2.4.0 was reviewed against the existing fixed, in-process read-only Redmi MCP tools. A focused client/server smoke check passed, but the full Windows test suite did not pass (59 passed, 7 failed, 1 error, and 4 subtests passed). The dependency pin remains at MCP 2.3.0 until the failures are diagnosed and the full suite is green. Details are recorded in [the SDK update review](docs/UPSTREAM-MCP-SDK-REVIEW-2026-12-20.md). This review did not change or restart a live Persona environment. This repository is a portable source snapshot; local runtime checks are not claims about another machine. Cross-platform hosting uses Python/FastAPI; the desktop shortcut and installer scripts target Windows. The iOS client requires Xcode and a compatible Apple development environment.
+On 2026-12-20, the repository dependency pin was updated to MCP Python SDK 2.4.0 after the clean-checkout Windows suite passed with Python 3.15.2. The run reported 66 passed and 4 subtests passed. Details are recorded in [the SDK update review](docs/UPSTREAM-MCP-SDK-REVIEW-2026-12-20.md). This source update did not change or restart a live Persona environment. This repository is a portable source snapshot; local runtime checks are not claims about another machine. Cross-platform hosting uses Python/FastAPI; the desktop shortcut and installer scripts target Windows. The iOS client requires Xcode and a compatible Apple development environment.
 
 ## Requirements
 
@@ -83,7 +83,7 @@ The source includes pytest tests. To run them in your own checkout:
 python -m pytest
 ```
 
-The Windows test run on 2026-12-20 is recorded in the MCP SDK update review. It produced 59 passed, 7 failed, 1 error, and 4 subtests passed, so the full suite is currently not green in that environment. Diagnose the recorded failure set before treating the SDK upgrade as qualified. Linux/macOS and clean-install platform validation remain open in `TODO.md`.
+The Windows test run on 2026-12-20 is recorded in the MCP SDK update review. It produced 66 passed and 4 subtests passed. Linux/macOS and clean-install platform validation remain open in `TODO.md`.
 
 ## License
 
