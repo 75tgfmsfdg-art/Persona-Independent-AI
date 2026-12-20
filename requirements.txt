@@ -5,5 +5,5 @@ python-dotenv>=1,<2
 psutil>=6,<8
 cryptography>=51.0.1,<52
 segno>=1.6,<2
-mcp==2.3.0
+mcp==2.4.0
 google-adk==2.16.0
