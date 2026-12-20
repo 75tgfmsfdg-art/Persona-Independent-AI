@@ -20,6 +20,7 @@ On 2026-12-20, the repository dependency pin was updated to MCP Python SDK 2.4.0
 
 - Google ADK is pinned to 2.16.0 and cryptography is constrained to the supported 51.x line.
 - The official Ollama release page marks 0.40.25 as Latest, released on 2026-12-19. This is a source-status note only and does not assert the local installation was updated.
+- HexStrike AI was reviewed on 2026-12-20. Its unrestricted command, code, file, and process tools are not registered with Persona. See the [integration review](docs/HEXSTRIKE-AI-INTEGRATION-REVIEW-2026-12-20.md).
 - The REA bridge resolves executables from the active WSL user's home directory instead of a machine-specific Linux account.
 - Router access stays disabled until an owner supplies a private IPv4 address; the desktop audit summary uses generic client labels and does not expose local address fragments.
 - The desktop app selects a workflow from the current request while keeping its existing approval gates for device changes.
