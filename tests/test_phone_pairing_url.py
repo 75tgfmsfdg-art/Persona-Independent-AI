@@ -34,7 +34,7 @@ class PhonePairingUrlTests(unittest.TestCase):
     def test_lan_qr_uses_https_ip_and_keeps_code_in_fragment(self):
         with tempfile.TemporaryDirectory() as temp:
             cert_path = Path(temp) / "server.crt"
-            cert_path.write_bytes(test_certificate("192.168.10.24"))
+            cert_path.write_bytes(make_test_certificate("192.168.10.24"))
             with patch.object(desktop_gui, "BASE_URL", "https://127.0.0.1:8000"), \
                  patch.object(desktop_gui, "TLS_LAN_IP", "192.168.10.24"), \
                  patch.object(desktop_gui, "TLS_CA_FILE", str(cert_path)), \
@@ -46,7 +46,7 @@ class PhonePairingUrlTests(unittest.TestCase):
     def test_lan_qr_refuses_certificate_without_wifi_ip_san(self):
         with tempfile.TemporaryDirectory() as temp:
             cert_path = Path(temp) / "server.crt"
-            cert_path.write_bytes(test_certificate("192.168.10.25"))
+            cert_path.write_bytes(make_test_certificate("192.168.10.25"))
             with patch.object(desktop_gui, "BASE_URL", "https://127.0.0.1:8000"), \
                  patch.object(desktop_gui, "TLS_LAN_IP", "192.168.10.24"), \
                  patch.object(desktop_gui, "TLS_CA_FILE", str(cert_path)), \
