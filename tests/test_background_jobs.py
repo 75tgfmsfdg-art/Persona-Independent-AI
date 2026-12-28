@@ -10,7 +10,7 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, call, patch
 
 from fastapi.testclient import TestClient
 
@@ -173,8 +173,10 @@ class ReadOnlyMaintenanceJobTests(unittest.TestCase):
             args=["python", "-m", "pip", "check"], returncode=0,
             stdout="No broken requirements found.\n", stderr="",
         )
+        versions = {"fastapi": "0.163.2", "mcp": "2.4.0"}
         with patch.object(maintenance_jobs, "PROJECT_REQUIREMENTS_FILE", requirements), \
-                patch("app.maintenance_jobs.subprocess.run", return_value=completed) as pip_check:
+                patch.object(maintenance_jobs.metadata, "version", side_effect=versions.__getitem__) as version_call, \
+                patch.object(maintenance_jobs.subprocess, "run", return_value=completed) as pip_check:
             result = maintenance_jobs.check_project_dependency_status()
 
         self.assertEqual(result["state"], "ok")
@@ -182,6 +184,8 @@ class ReadOnlyMaintenanceJobTests(unittest.TestCase):
         self.assertEqual(result["mismatch_count"], 0)
         self.assertEqual(result["pip_check"]["state"], "ok")
         self.assertFalse(result["changes_made"])
+        self.assertEqual(version_call.call_args_list, [call("fastapi"), call("mcp")])
+        pip_check.assert_called_once()
         self.assertEqual(pip_check.call_args.args[0][1:], ["-m", "pip", "check"])
 
     def test_owner_api_queues_and_completes_read_only_jobs(self):
@@ -194,6 +198,9 @@ class ReadOnlyMaintenanceJobTests(unittest.TestCase):
                 patch.object(maintenance_jobs, "check_rea_health_status", return_value={
                     "state": "ok", "rea_version": "6.10.1", "tool_catalog_requested": False,
                 }), \
+                patch.object(maintenance_jobs, "check_project_dependency_status", return_value={
+                    "state": "ok", "mismatch_count": 0, "pip_check": {"state": "ok"}, "changes_made": False,
+                }) as dependency_check, \
                 patch.dict(os.environ, {
                     "SESSIONS_DB_PATH": str(self.sessions),
                     "USAGE_DB_PATH": str(self.usage),
@@ -227,6 +234,7 @@ class ReadOnlyMaintenanceJobTests(unittest.TestCase):
                     time.sleep(0.05)
                 self.assertEqual(current["status"], "succeeded", current)
                 self.assertIsInstance(current["result"], dict)
+            dependency_check.assert_called_once_with()
 
 
 if __name__ == "__main__":
