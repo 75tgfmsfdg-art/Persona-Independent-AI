@@ -1,5 +1,8 @@
 import os
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import device_agent
 import app.main as main
@@ -30,7 +33,31 @@ class DeviceAgentClientTests(unittest.TestCase):
         self.assertEqual(device_agent.signature_message(*values), main.agent_signature_message(*values))
 
     def test_report_has_only_the_allowlisted_health_fields(self):
-        report = device_agent.build_health_report()
+        mib = 1024**2
+        home = Path("synthetic-home")
+        memory = SimpleNamespace(total=8192 * mib, available=4096 * mib)
+        disk = SimpleNamespace(total=102400 * mib, free=51200 * mib)
+        with patch.object(device_agent.Path, "home", return_value=home), \
+                patch.object(device_agent.psutil, "virtual_memory", return_value=memory) as memory_call, \
+                patch.object(device_agent.psutil, "disk_usage", return_value=disk) as disk_call, \
+                patch.object(device_agent.platform, "system", return_value="SyntheticOS"), \
+                patch.object(device_agent.platform, "version", return_value="synthetic-build"), \
+                patch.object(device_agent.platform, "machine", return_value="synthetic-arch"), \
+                patch.object(device_agent.httpx, "Client") as http_client:
+            client = http_client.return_value.__enter__.return_value
+            client.get.return_value = SimpleNamespace(status_code=200)
+            report = device_agent.build_health_report()
+
+        memory_call.assert_called_once_with()
+        disk_call.assert_called_once_with(str(home))
+        http_client.assert_called_once_with(trust_env=False, timeout=1.5)
+        client.get.assert_called_once_with("http://127.0.0.1:8000/api/health")
+        self.assertEqual(report, {
+            "os_name": "SyntheticOS", "os_build": "synthetic-build",
+            "architecture": "synthetic-arch", "agent_version": device_agent.AGENT_VERSION,
+            "service_status": "ok", "memory_total_mb": 8192, "memory_available_mb": 4096,
+            "disk_total_mb": 102400, "disk_free_mb": 51200,
+        })
         self.assertEqual(
             set(report),
             {
