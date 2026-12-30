@@ -90,6 +90,21 @@ class ReadOnlyMaintenanceJobTests(unittest.TestCase):
         self.assertNotIn("SECRET_CANARY", str(result))
         self.assertEqual(before, after)
 
+    def test_missing_usage_database_is_expected_in_local_only_mode(self):
+        with closing(sqlite3.connect(self.sessions)) as conn, conn:
+            main.ensure_session_tables(conn)
+        with patch.dict(os.environ, {
+            "SESSIONS_DB_PATH": str(self.sessions),
+            "USAGE_DB_PATH": str(self.usage),
+            "AI_MODE": "local",
+        }):
+            result = maintenance_jobs.check_local_database_integrity()
+        self.assertEqual(result["state"], "ok")
+        self.assertEqual(result["databases"]["sessions"]["quick_check"], "ok")
+        self.assertEqual(result["databases"]["usage"]["state"], "not_required_local_mode")
+        self.assertFalse(self.usage.exists())
+        self.assertFalse(result["content_read"])
+
     def test_source_inventory_is_fixed_bounded_and_metadata_only(self):
         (self.root / "app").mkdir()
         (self.root / "scripts").mkdir()

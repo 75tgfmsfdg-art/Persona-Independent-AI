@@ -173,6 +173,11 @@ def check_local_database_integrity() -> dict[str, Any]:
     usage_path = _configured_db_path("USAGE_DB_PATH", "./data/usage.sqlite3")
     sessions = _read_only_quick_check("sessions", sessions_path)
     usage = _read_only_quick_check("usage", usage_path)
+    # Cloud usage storage is initialized lazily by cloud-budget operations.
+    # In local-only mode, an absent usage DB is expected and must not be
+    # reported as corruption or a failed integrity check.
+    if usage["state"] == "missing" and os.getenv("AI_MODE", "").strip().casefold() == "local":
+        usage = {"state": "not_required_local_mode", "quick_check": None, "size_bytes": None}
 
     note_counts: dict[str, int] | None = None
     if sessions["state"] == "ok":
@@ -193,7 +198,7 @@ def check_local_database_integrity() -> dict[str, Any]:
         except sqlite3.Error:
             note_counts = None
 
-    checks_ok = sessions["state"] == "ok" and usage["state"] == "ok"
+    checks_ok = sessions["state"] == "ok" and usage["state"] in {"ok", "not_required_local_mode"}
     return {
         "state": "ok" if checks_ok else "needs_attention",
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -496,3 +501,5 @@ def run_allowed_read_only_job(job_type: str) -> dict[str, Any]:
     if job_type == REA_HEALTH_STATUS_JOB:
         return check_rea_health_status()
     raise ValueError("The requested local maintenance task is not allowlisted.")
+
+[executed on device: NUC (5302b4db-67ad-4089-9c3c-0a14dfc545b5)]
