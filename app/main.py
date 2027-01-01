@@ -1656,7 +1656,7 @@ KNOWLEDGE_STOP_WORDS = {
     "about", "after", "again", "also", "and", "are", "because", "been", "before",
     "being", "between", "but", "can", "could", "did", "does", "from", "have", "into",
     "just", "more", "most", "not", "our", "should", "some", "such", "than", "that",
-    "their", "them", "then", "there", "these", "they", "this", "those", "through",
+    "the", "their", "them", "then", "there", "these", "they", "this", "those", "through",
     "under", "very", "was", "were", "what", "when", "where", "which", "while", "with",
     "would", "your",
 }
@@ -2124,6 +2124,8 @@ def local_context_messages(system: str, message: str, history: list[dict] | None
         context.append({"role": item["role"], "content": content})
         remaining -= len(content)
     context.reverse()
+    if LOCAL_MODEL == "persona-14b-q4km-review:latest":
+        system += "\nWhen the user explicitly requests exact output, follow the requested spelling and capitalization exactly. Do not append punctuation, quotation marks, Markdown, or explanation."
     return ([{"role": "system", "content": system}] + context +
             [{"role": "user", "content": message}])
 
