@@ -224,3 +224,17 @@ def ensure_handoff_tables(conn: sqlite3.Connection) -> None:
     )""")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_persona_handoffs_status ON persona_handoffs(status, updated_at)")
 
+
+def agent_s_review_action(raw_proposal: str, action_id: str, project_id: str | None = None) -> HandoffAction:
+    """Convert one explicitly submitted Agent S proposal into review data only.
+
+    This does not store, approve, enqueue or execute the action; the caller
+    must use the existing authenticated handoff review process separately.
+    """
+    from .agent_s_proposals import JOB_LABELS, parse_agent_action
+    if frozenset(JOB_LABELS) != READ_ONLY_JOB_TYPES:
+        raise ValueError("agent_s_job_allowlist_mismatch")
+    proposal = parse_agent_action(raw_proposal)
+    return HandoffAction(action_id=action_id, description=proposal.description,
+                         mode="read_only_check", project_id=project_id,
+                         job_type=proposal.job_type)

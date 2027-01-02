@@ -1379,6 +1379,26 @@ def _refresh_handoff_status(handoff_id: str) -> dict | None:
         return _handoff_payload(row)
 
 
+@app.post("/api/agent-s/proposal")
+async def agent_s_proposal(request: Request, _: None = Depends(require_token)):
+    """Preview one fixed read-only job. Never store, approve, enqueue, or execute."""
+    if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "text/plain":
+        raise HTTPException(415, "Expected a plain-text proposal.")
+    from app.agent_s_proposals import MAX_PROPOSAL_BYTES
+    from app.handoffs import agent_s_review_action
+    payload = bytearray()
+    async for chunk in request.stream():
+        if len(payload) + len(chunk) > MAX_PROPOSAL_BYTES:
+            raise HTTPException(413, "Proposal too large.")
+        payload.extend(chunk)
+    try:
+        action = agent_s_review_action(bytes(payload).decode("ascii"), "agent-s-review")
+    except (ValueError, UnicodeError):
+        raise HTTPException(400, "Invalid or unsupported proposal.")
+    return {"approval_required": True, "queued": False, "executed": False,
+            "action": action.model_dump(mode="json")}
+
+
 @app.post("/api/handoffs/import")
 async def import_handoff(request: Request, _: None = Depends(require_token)):
     declared_length = request.headers.get("content-length")
