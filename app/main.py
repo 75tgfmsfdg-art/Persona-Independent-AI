@@ -26,6 +26,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from app.structured_compression import compact_note_body
 from app.knowledge_config import (
     KNOWLEDGE_CONTEXT_MAX_CHARS,
     KNOWLEDGE_RETRIEVAL_LIMIT,
@@ -1378,6 +1379,26 @@ def _refresh_handoff_status(handoff_id: str) -> dict | None:
         return _handoff_payload(row)
 
 
+@app.post("/api/agent-s/proposal")
+async def agent_s_proposal(request: Request, _: None = Depends(require_token)):
+    """Preview one fixed read-only job. Never store, approve, enqueue, or execute."""
+    if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "text/plain":
+        raise HTTPException(415, "Expected a plain-text proposal.")
+    from app.agent_s_proposals import MAX_PROPOSAL_BYTES
+    from app.handoffs import agent_s_review_action
+    payload = bytearray()
+    async for chunk in request.stream():
+        if len(payload) + len(chunk) > MAX_PROPOSAL_BYTES:
+            raise HTTPException(413, "Proposal too large.")
+        payload.extend(chunk)
+    try:
+        action = agent_s_review_action(bytes(payload).decode("ascii"), "agent-s-review")
+    except (ValueError, UnicodeError):
+        raise HTTPException(400, "Invalid or unsupported proposal.")
+    return {"approval_required": True, "queued": False, "executed": False,
+            "action": action.model_dump(mode="json")}
+
+
 @app.post("/api/handoffs/import")
 async def import_handoff(request: Request, _: None = Depends(require_token)):
     declared_length = request.headers.get("content-length")
@@ -1656,7 +1677,7 @@ KNOWLEDGE_STOP_WORDS = {
     "about", "after", "again", "also", "and", "are", "because", "been", "before",
     "being", "between", "but", "can", "could", "did", "does", "from", "have", "into",
     "just", "more", "most", "not", "our", "should", "some", "such", "than", "that",
-    "their", "them", "then", "there", "these", "they", "this", "those", "through",
+    "the", "their", "them", "then", "there", "these", "they", "this", "those", "through",
     "under", "very", "was", "were", "what", "when", "where", "which", "while", "with",
     "would", "your",
 }
@@ -1726,9 +1747,11 @@ def retrieve_local_knowledge(
         if body_limit <= 0:
             break
         body = chunk[:body_limit]
+        original_excerpt = f"{label}\n{body}"
+        body = compact_note_body(note, chunk, body)
         excerpt = f"{label}\n{body}"
         selected.append((note["id"], excerpt))
-        remaining -= len(excerpt)
+        remaining -= len(original_excerpt)
         if remaining <= 0:
             break
     if not selected:
@@ -2124,6 +2147,8 @@ def local_context_messages(system: str, message: str, history: list[dict] | None
         context.append({"role": item["role"], "content": content})
         remaining -= len(content)
     context.reverse()
+    if LOCAL_MODEL == "persona-14b-q4km-review:latest":
+        system += "\nWhen the user explicitly requests exact output, follow the requested spelling and capitalization exactly. Do not append punctuation, quotation marks, Markdown, or explanation."
     return ([{"role": "system", "content": system}] + context +
             [{"role": "user", "content": message}])
 
