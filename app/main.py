@@ -26,6 +26,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from app.structured_compression import compact_note_body
 from app.knowledge_config import (
     KNOWLEDGE_CONTEXT_MAX_CHARS,
     KNOWLEDGE_RETRIEVAL_LIMIT,
@@ -1726,9 +1727,11 @@ def retrieve_local_knowledge(
         if body_limit <= 0:
             break
         body = chunk[:body_limit]
+        original_excerpt = f"{label}\n{body}"
+        body = compact_note_body(note, chunk, body)
         excerpt = f"{label}\n{body}"
         selected.append((note["id"], excerpt))
-        remaining -= len(excerpt)
+        remaining -= len(original_excerpt)
         if remaining <= 0:
             break
     if not selected:
